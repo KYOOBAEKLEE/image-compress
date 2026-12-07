@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진 용량 줄이기 · 이미지 KB 지정 압축 (업로드 없이 무료)</title>
+<meta name="description" content="사진·이미지 용량을 500KB, 200KB, 100KB처럼 원하는 크기 이하로 줄입니다. 서버에 올리지 않고 내 기기 안에서 바로 압축하며, JPG·WebP 변환과 가로세로 크기 조절, 위치정보(EXIF) 제거까지 한 번에 됩니다.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/image-compress/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="사진 용량 줄이기 — KB 지정 이미지 압축">
+<meta property="og:description" content="업로드 제한 500KB? 원하는 용량을 고르면 그 아래로 맞춰 줍니다. 사진은 서버로 전송되지 않습니다.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/image-compress/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%;min-width:0; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  input[type=range] { padding:0; border:0; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  .drop { display:block; border:2px dashed var(--c); border-radius:12px; padding:22px 12px; text-align:center; color:var(--c); font-weight:600; cursor:pointer; margin:0; }
+  .drop.on { background:#ddf4ff; }
+  .drop input { display:none; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  .item { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #eaeef2; }
+  .item img { width:56px; height:56px; object-fit:cover; border-radius:6px; background:#eaeef2; flex:none; }
+  .item .info { flex:1; min-width:0; font-size:.92rem; overflow-wrap:anywhere; }
+  .item a.dl { flex:none; background:var(--c); color:#fff; border-radius:8px; padding:8px 12px; text-decoration:none; font-weight:600; }
+  .down { color:var(--ok); font-weight:700; } .bad { color:var(--warn); }
+  .sub { color:#59636e; font-size:.9rem; }
+  a.next { display:block; background:#fff; border:1px solid var(--c); border-radius:12px; padding:12px 16px; margin:8px 0; color:var(--c); font-weight:600; text-decoration:none; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>사진 용량 줄이기 (KB 지정 이미지 압축)</h1>
+<p class="sub">사진을 고르고 원하는 용량을 정하면 그 아래로 맞춰 줍니다. 압축은 이 브라우저 안에서만 이뤄지고 <b>사진이 서버로 전송되지 않습니다</b>. 여러 장을 한꺼번에 넣어도 됩니다.</p>
+
+<section class="card" aria-label="사진 압축 설정">
+  <label class="drop" id="drop" for="files">사진 선택 (또는 여기로 끌어 놓기)<input id="files" type="file" accept="image/*" multiple></label>
+  <div class="row">
+    <div><label for="mode">방식</label>
+      <select id="mode"><option value="target" selected>목표 용량 이하로</option><option value="quality">화질 직접 정하기</option></select></div>
+    <div><label for="fmt">저장 형식</label>
+      <select id="fmt"><option value="image/jpeg" selected>JPG (가장 무난)</option><option value="image/webp">WebP (더 작음)</option><option value="image/png">PNG (화질 손실 없음)</option></select></div>
+  </div>
+  <div id="targetBox"><label for="target">목표 용량 (KB 이하)</label>
+    <select id="target"><option>50</option><option>100</option><option>200</option><option>300</option><option selected>500</option><option>1000</option><option>2000</option><option>3000</option><option value="custom">직접 입력</option></select>
+    <input id="targetCustom" type="number" inputmode="numeric" min="10" max="50000" value="800" placeholder="KB" style="display:none;margin-top:8px"></div>
+  <div id="qualityBox" style="display:none"><label for="quality">화질 <span id="qv">80</span>%</label>
+    <input id="quality" type="range" min="10" max="95" value="80"></div>
+  <label for="maxSide">가로·세로 최대 (긴 변 기준)</label>
+  <select id="maxSide"><option value="0">원본 크기 유지</option><option value="3840">3840px (4K)</option><option value="2560">2560px</option><option value="1920" selected>1920px (화면·SNS용)</option><option value="1280">1280px</option><option value="1024">1024px</option><option value="800">800px</option><option value="640">640px</option></select>
+  <div id="out"><p class="sub" id="status">사진을 고르면 바로 압축합니다. 예: 휴대폰 사진 4032×3024(약 3~5MB) → 1920px·500KB 이하.</p></div>
+</section>
+
+<article>
+<a class="next" href="/qr-code/">사진 대신 링크를 공유하려면 → QR코드 만들기</a>
+
+<h2>이렇게 쓰세요</h2>
+<ol>
+  <li><b>사진 선택</b>: 휴대폰은 사진 보관함에서, PC는 파일을 끌어 놓습니다. 여러 장을 한꺼번에 골라도 됩니다.</li>
+  <li><b>목표 용량</b>: 올릴 곳의 제한(예: "500KB 이하")을 고릅니다. 그 용량을 넘지 않는 범위에서 화질이 가장 좋은 값을 자동으로 찾습니다.</li>
+  <li><b>저장</b>: 결과 옆 <b>저장</b> 버튼을 누르면 <code>원래이름_small.jpg</code>로 내려받습니다. 아이폰은 공유 화면에서 "이미지 저장"을 누르면 사진 앱에 들어갑니다.</li>
+</ol>
+
+<h2>용량은 어떻게 줄어드나</h2>
+<p>사진 파일 크기는 <b>픽셀 수</b>와 <b>압축 화질</b> 두 가지로 정해집니다. 요즘 휴대폰 사진은 4032×3024(약 1,200만 화소)라 한 장에 3~5MB인데, 긴 변을 1920px로 줄이면 픽셀 수가 약 4분의 1로 줄고 화면에서 보기에는 차이가 거의 없습니다. 이 도구는 먼저 고른 최대 크기로 줄인 뒤, JPG·WebP 화질을 95%부터 낮춰 가며 목표 용량 아래에서 가장 높은 화질을 찾습니다(이분 탐색 7회). 화질을 5%까지 낮춰도 목표를 넘으면 가로·세로를 15%씩 더 줄입니다.</p>
+<table>
+  <thead><tr><th>실측 (항공 사진 4032×3024 JPG, 크롬)</th><th>결과 용량</th></tr></thead>
+  <tbody>
+    <tr><td>원본</td><td>2.49MB</td></tr>
+    <tr><td>1920px, 화질 95%</td><td>653KB</td></tr>
+    <tr><td>1920px, 화질 80%</td><td>294KB</td></tr>
+    <tr><td>목표 500KB, 1920px → 화질 92%</td><td>488KB</td></tr>
+    <tr><td>목표 200KB, 1920px → 화질 62%</td><td>199KB</td></tr>
+    <tr><td>목표 500KB, 원본 크기 유지 → 화질 39%</td><td>498KB</td></tr>
+  </tbody>
+</table>
+<p class="sub">사진 내용(풍경·글자·어두운 사진)에 따라 용량이 크게 달라지므로 위 값은 2026-12-08에 이 도구로 직접 재 본 한 사례입니다. 원본 크기를 유지한 채 용량만 맞추면 화질이 크게 떨어지므로(위 39%), 화면용이면 1920px로 줄이는 쪽이 더 선명합니다.</p>
+
+<h2>1KB는 1,000바이트일까 1,024바이트일까</h2>
+<p>윈도우 탐색기는 1KB를 1,024바이트로, 아이폰·맥은 1,000바이트로 표시합니다. 그래서 같은 파일이 윈도우에서는 488KB, 맥에서는 500KB로 보일 수 있습니다. 이 도구는 <b>1KB = 1,000바이트</b>로 목표를 잡습니다. 이렇게 하면 "500KB 이하"를 어느 기준으로 검사하더라도(512,000바이트든 500,000바이트든) 통과합니다.</p>
+
+<h2>형식은 무엇을 고를까</h2>
+<ul>
+  <li><b>JPG</b>: 거의 모든 사이트가 받는 형식입니다. 제출용이면 JPG를 고르세요. 투명한 부분은 흰색으로 채워집니다.</li>
+  <li><b>WebP</b>: 구글 발표로는 같은 화질에서 JPG보다 25~34% 작지만 일부 관공서·쇼핑몰 업로드에서 받지 않습니다. 사파리(아이폰)는 WebP로 저장하지 못하는 버전이 있어, 그때는 자동으로 JPG로 저장하고 알려 드립니다.</li>
+  <li><b>PNG</b>: 화질 손실이 없는 대신 사진은 오히려 커집니다. 화면 캡처·로고를 크기만 줄일 때 쓰세요(목표 용량 맞추기는 크기 축소로만 합니다).</li>
+</ul>
+
+<h2>개인정보: 위치정보(EXIF)도 지워집니다</h2>
+<p>휴대폰 사진에는 찍은 장소의 GPS 좌표, 기종, 촬영 시각 같은 정보(EXIF)가 들어 있습니다. 이 도구는 사진을 새로 그려 저장하므로 이런 정보가 결과 파일에 남지 않습니다. 중고거래·커뮤니티에 사진을 올리기 전에 거쳐 가면 집 위치가 새어 나가는 일을 막을 수 있습니다. 압축은 브라우저의 캔버스 기능으로 기기 안에서 처리하며, 페이지를 닫으면 사진도 메모리에서 사라집니다.</p>
+
+<h2>계산 예시</h2>
+<p>4032×3024 JPG(2.49MB)를 "500KB 이하, 1920px"로 넣으면: ① 긴 변 4032 → 1920으로 줄여 1920×1440, ② 화질 95%로 저장하면 653KB라 넘침, ③ 화질 5%는 목표 아래라 통과, ④ 그 사이를 7번 나눠 찾아 화질 92%·488KB에서 멈춥니다. 원본 대비 80% 감소이고, 500KB(500,000바이트) 제한 안에 들어갑니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>사진이 어디로 올라가나요?</h3>
+<p>어디로도 올라가지 않습니다. 이 페이지는 처음 열 때 화면 코드만 받고, 사진 압축은 전부 내 휴대폰·PC 안에서 합니다. 인터넷을 끊은 상태에서도 압축이 됩니다.</p>
+<h3>아이폰 HEIC 사진도 되나요?</h3>
+<p>아이폰에서 사진 보관함으로 고르면 iOS가 보통 JPG로 바꿔 넘겨 주므로 그대로 압축됩니다. PC 크롬은 HEIC를 열지 못하는 경우가 있는데, 그때는 "열 수 없는 형식"이라고 표시됩니다. 아이폰 설정 → 카메라 → 포맷에서 "높은 호환성"을 고르면 처음부터 JPG로 찍힙니다.</p>
+<h3>목표 용량을 너무 작게 하면요?</h3>
+<p>화질을 낮춰도 안 되면 가로·세로를 줄여서라도 맞춥니다. 결과 크기(예: 640×480)가 함께 표시되니, 너무 작아졌다면 목표 용량을 조금 늘리세요. 그래도 맞출 수 없으면(예: 1KB) "맞출 수 없음"으로 알려 드립니다.</p>
+<h3>원본보다 커질 때도 있나요?</h3>
+<p>이미 잘 압축된 작은 사진을 PNG로 바꾸면 커질 수 있습니다. 결과가 원본보다 크면 빨간색으로 표시되니 원본을 그대로 쓰세요.</p>
+<h3>화질이 많이 떨어지나요?</h3>
+<p>휴대폰·모니터 화면에서 보는 용도라면 1920px·화질 80% 안팎에서 차이를 알아보기 어렵습니다. 인쇄용이라면 원본을 쓰세요.</p>
+
+<div class="src"><b>기준과 참고</b><br>
+압축은 HTML 표준 캔버스 <code>toBlob()</code>(JPG·WebP 화질 0~1)로 합니다. 결과 용량은 브라우저 인코더에 따라 조금씩 다릅니다.<br>
+WebP 크기 비교: <a href="https://developers.google.com/speed/webp" rel="nofollow">Google WebP 소개</a><br>사파리 WebP 저장 미지원: <a href="https://caniuse.com/mdn-api_htmlcanvaselement_toblob_type_parameter_webp" rel="nofollow">caniuse — toBlob webp</a>, <a href="https://bugs.webkit.org/show_bug.cgi?id=226950" rel="nofollow">WebKit 버그 226950</a> (2026-12-08 확인)</div>
+
+<h2>다른 계산기</h2>
+<a class="next" href="/char-count/">자소서 글자수·바이트 세기 → 글자수 세기</a>
+<a class="next" href="/pyeong-calc/">㎡를 평으로 → 평수 계산기</a>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/calculator/">계산기(일반·공학용)</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/ratio-calc/">비율 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/gift-tax/">증여세 계산기</a> · <a href="/elec-calc/">전기요금 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/time-calc/">시간·근무시간 계산기</a> · <a href="/world-time/">세계시간·시차 계산기</a> · <a href="/exchange-calc/">환율 계산기</a> · <a href="/lunar-calc/">음력 양력 변환기</a> · <a href="/tti-calc/">띠 계산기(2027 띠별 나이표)</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/prepay-calc/">중도상환수수료 계산기</a> · <a href="/dsr-calc/">DSR·주담대 한도 계산기</a> · <a href="/installment-calc/">할부 계산기</a> · <a href="/stock-avg/">물타기·평단가 계산기</a> · <a href="/stock-return/">주식 수익률 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/ovulation-calc/">배란일·임신 주수 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/parental-leave/">육아휴직·출산휴가 급여 계산기</a> · <a href="/freelance-tax/">3.3% 계산기(프리랜서 원천징수)</a> · <a href="/gpa-calc/">학점 계산기</a> · <a href="/ladder-game/">사다리타기</a> · <a href="/spin-wheel/">돌림판 돌리기</a> · <a href="/draw-lots/">제비뽑기·당첨자 추첨</a> · <a href="/unit-convert/">단위 변환기</a> · <a href="/timer/">타이머·스톱워치</a> · <a href="/qr-code/">QR코드 만들기</a> · <a href="/compound-calc/">복리 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+무료 계산기 모음 · 사진은 서버로 전송되지 않습니다.
+</footer>
+</main>
+<script src="img.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var files = [], urls = [], job = 0;
+function decode(file) {
+  return new Promise(function (ok, bad) {
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { ok(im); }; im.onerror = function () { URL.revokeObjectURL(u); bad(); }; im.src = u;
+  });
+}
+function encoder(im, mime) {
+  var cv = document.createElement('canvas'), cx = cv.getContext('2d'), last = '';
+  return function (w, h, q) {
+    if (last !== w + 'x' + h) {
+      cv.width = w; cv.height = h; last = w + 'x' + h;
+      cx.imageSmoothingQuality = 'high';
+      if (mime === 'image/jpeg') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); } else cx.clearRect(0, 0, w, h);
+      cx.drawImage(im, 0, 0, w, h);
+    }
+    return new Promise(function (ok, bad) { cv.toBlob(function (b) { b ? ok(b) : bad(); }, mime, q); });
+  };
+}
+function webpOk() {
+  var c = document.createElement('canvas'); c.width = c.height = 1;
+  return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+}
+async function run() {
+  var my = ++job;
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  if (!files.length) return;
+  var mime = $('fmt').value, note = '';
+  if (mime === 'image/webp' && !webpOk()) { mime = 'image/jpeg'; note = '이 브라우저는 WebP로 저장하지 못해 JPG로 저장했습니다. '; }
+  var target = ($('target').value === 'custom' ? +$('targetCustom').value : +$('target').value) * KB;
+  var byTarget = $('mode').value === 'target';
+  if (byTarget && !(target >= 10 * KB)) { $('out').innerHTML = '<p class="bad">목표 용량은 10KB 이상으로 넣어 주세요.</p>'; return; }
+  var html = '<p class="sub" id="status">' + note + '압축 중… (0/' + files.length + ')</p>', before = 0, after = 0;
+  $('out').innerHTML = html; var list = '';
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], line;
+    try {
+      var im = await decode(f), s = fitSize(im.naturalWidth, im.naturalHeight, +$('maxSide').value), enc = encoder(im, mime), r;
+      if (!byTarget) r = { blob: await enc(s.w, s.h, +$('quality').value / 100), w: s.w, h: s.h, q: +$('quality').value / 100 };
+      else if (mime === 'image/png') {  // PNG는 화질 값이 없어 크기만 줄인다
+        r = null; for (var t = 0, c = s; t < 20; t++) { var b = await enc(c.w, c.h, 1); if (b.size <= target) { r = { blob: b, w: c.w, h: c.h }; break; } c = { w: Math.max(1, Math.round(c.w * 0.85)), h: Math.max(1, Math.round(c.h * 0.85)) }; }
+      } else r = await fitTarget(enc, s.w, s.h, target);
+      URL.revokeObjectURL(im.src);
+      if (my !== job) return;
+      if (!r) line = '<div class="item"><div class="info">' + esc(f.name) + '<br><span class="bad">목표 용량으로 맞출 수 없음 — 용량을 늘려 주세요</span></div></div>';
+      else {
+        var u = URL.createObjectURL(r.blob), pct = Math.round((1 - r.blob.size / f.size) * 100); urls.push(u); before += f.size; after += r.blob.size;
+        line = '<div class="item"><img src="' + u + '" alt=""><div class="info">' + esc(f.name) + '<br>' + fmtBytes(f.size) + ' → <b>' + fmtBytes(r.blob.size) + '</b> ' +
+          (pct > 0 ? '<span class="down">−' + pct + '%</span>' : '<span class="bad">원본보다 큼(원본 사용 권장)</span>') +
+          '<br><span class="sub">' + im.naturalWidth + '×' + im.naturalHeight + ' → ' + r.w + '×' + r.h + (r.q ? ' · 화질 ' + Math.round(r.q * 100) + '%' : '') + '</span></div>' +
+          '<a class="dl" href="' + u + '" download="' + esc(outName(f.name, r.blob.type || mime)) + '">저장</a></div>';
+      }
+    } catch (e) {
+      line = '<div class="item"><div class="info">' + esc(f.name) + '<br><span class="bad">열 수 없는 형식입니다(이 브라우저가 이 파일을 읽지 못함). JPG·PNG로 바꿔 넣어 주세요.</span></div></div>';
+    }
+    if (my !== job) return;
+    list += line;
+    $('out').innerHTML = '<p class="sub" id="status">' + note + (i + 1 < files.length ? '압축 중… (' + (i + 1) + '/' + files.length + ')' :
+      '완료: ' + files.length + '장 ' + fmtBytes(before) + ' → <b>' + fmtBytes(after) + '</b>' + (before ? ' (' + Math.round((1 - after / before) * 100) + '% 감소)' : '')) + '</p>' + list;
+  }
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function sync() {
+  var t = $('mode').value === 'target';
+  $('targetBox').style.display = t ? '' : 'none'; $('qualityBox').style.display = t ? 'none' : '';
+  $('targetCustom').style.display = $('target').value === 'custom' ? '' : 'none'; $('qv').textContent = $('quality').value;
+}
+['mode', 'fmt', 'target', 'maxSide'].forEach(function (id) { $(id).addEventListener('change', function () { sync(); run(); }); });
+$('targetCustom').addEventListener('change', run); $('quality').addEventListener('input', sync); $('quality').addEventListener('change', run);
+$('files').addEventListener('change', function () { files = [].slice.call(this.files); run(); });
+var d = $('drop');
+['dragenter', 'dragover'].forEach(function (e) { d.addEventListener(e, function (ev) { ev.preventDefault(); d.classList.add('on'); }); });
+['dragleave', 'drop'].forEach(function (e) { d.addEventListener(e, function (ev) { ev.preventDefault(); d.classList.remove('on'); }); });
+d.addEventListener('drop', function (ev) { files = [].filter.call(ev.dataTransfer.files, function (f) { return /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name); }); run(); });
+sync();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
